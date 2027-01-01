@@ -1,6 +1,22 @@
 # PerfectMe Resume Builder
 
-Use Node 24 and Docker Compose v2 or newer. Run these commands from the repository root after cloning.
+[**Try PerfectMe**](https://perfectme-resume-builder-5mos.onrender.com) · [API health](https://perfectme-resume-builder-5mos.onrender.com/api/health) · [Deployment configuration](render.yaml)
+
+Build a resume, tailor a copy for each application, and export a PDF or share a link. PerfectMe runs on desktop and mobile browsers.
+
+## Using PerfectMe
+
+1. Choose **Editorial**, **Meridian**, **Forma**, or **Atelier**. You can switch designs without retyping your details.
+2. Edit your sections alongside a live preview. Adjust page size, spacing, and section order. **Review** flags missing details.
+3. Private drafts autosave. Use **Duplicate** on the dashboard to tailor a private copy to another role.
+4. Choose **Print PDF** and save as PDF in your browser. Check page breaks before sending.
+5. If you share a resume, anyone with its link can view it. Save edits to update the public version. Switching back to private revokes the link.
+
+The free Render service may take a moment to start after inactivity. Email verification and password resets are disabled on the live site, so keep your password safe. AI assistance is available only in local development.
+
+## Run locally
+
+Install Node.js 24 and Docker Compose v2 or newer. From the repository root, run the following commands.
 
 ```sh
 npm --prefix server ci
@@ -8,15 +24,46 @@ npm --prefix client ci
 bash scripts/dev.sh
 ```
 
-For subsequent starts run only `bash scripts/dev.sh`. Visit http://localhost:5173 and create an account. Vite proxies /api to 127.0.0.1:3417. The script creates server/.env on first use. Without SMTP credentials, verification and password reset codes appear in the API terminal in development. For Brevo SMTP configure SMTP_USER, SMTP_PASS and SENDER_EMAIL.
+Open [localhost:5173](http://localhost:5173). Vite proxies `/api` to Express at `127.0.0.1:3417`. The [startup script](scripts/dev.sh) creates `server/.env` on first use. Without SMTP credentials, the development API prints verification and password reset codes to its terminal.
 
-MongoDB 8 runs on 127.0.0.1:27028 with a named volume. Stop the app with Ctrl+C and the database with `docker compose stop`. Local MongoDB has no password. Use this setup on a trusted development machine only.
+[Docker Compose](compose.yaml) runs MongoDB 8 on `127.0.0.1:27028` and persists data in a named volume. This local database has no password. Use it only on a trusted development machine.
 
-Private drafts autosave after a short pause. Public resumes change only when you save. Use Duplicate on the dashboard for a private copy. Layout controls page size, spacing and section order. Review checks for missing details without an AI model. Print PDF opens the browser print dialog. Sharing saves the resume and makes it visible to anyone with the link who can reach the server. Localhost links only work locally.
+Stop the app with Ctrl+C and the database with `docker compose stop`. Restart both with `bash scripts/dev.sh`. Localhost sharing links only work locally.
 
-Run `npm --prefix client run lint` and `npm --prefix client run build` for frontend checks. With Docker MongoDB running and the frontend built, use `npm --prefix server test`. It launches temporary development and production APIs on loopback and removes its isolated test database on completion.
+## Run checks
 
-## Optional summary assistance
+Start Docker MongoDB before running the API tests. The tests use a temporary database and remove it on completion.
+
+```sh
+docker compose up -d --wait
+npm --prefix client run lint
+npm --prefix client run build
+npm --prefix server test
+```
+
+## Deployment on Render and MongoDB Atlas
+
+The [Render Blueprint](render.yaml) deploys the `main` branch after [GitHub checks](.github/workflows/checks.yml) pass. One Node.js 24 service in Frankfurt serves both the React build and the Express API over HTTPS. The live database is a separate MongoDB Atlas cluster in Frankfurt.
+
+| Setting | Configuration |
+| --- | --- |
+| Frontend | Build `client/dist` with Vite. Leave `VITE_BACKEND_URL` unset for same-origin API calls. |
+| Server | Start with `npm --prefix server start`. Use the port assigned by Render. |
+| Readiness | `GET /api/health` returns HTTP 200 and `{"ready":true}` when MongoDB is connected. |
+| Database | Set `MONGODB_URI` in Render using an Atlas SRV URI with `/perfectme` before the query string. Grant the app user `readWrite` only on that database. |
+| Network | Allow the Render service’s outbound IP ranges in the Atlas project access list. Review these entries if you move regions. |
+| Authentication | Render generates `JWT_SECRET`. For a separate installation, generate a unique secret with `openssl rand -hex 48`. |
+| Origin | The server uses `RENDER_EXTERNAL_URL` by default. For a custom domain, set `APP_ORIGIN` to the exact HTTPS origin without a trailing slash. |
+| Email | `VITE_EMAIL_ENABLED=false` disables verification and password recovery in both the frontend and API. |
+| AI | The production API does not mount the writing routes. No external AI provider is configured. |
+
+Keep credentials in Render’s environment settings. Never commit secrets or copy the development environment into production. See [server/.env.example](server/.env.example) for variable names.
+
+To enable email, configure `SMTP_USER`, `SMTP_PASS` and a verified `SENDER_EMAIL` in Render. The Blueprint uses Brevo on port 2525 with STARTTLS. Set `VITE_EMAIL_ENABLED` to `"true"` in the Blueprint and rebuild so the build and runtime flags match. Test verification and password reset delivery.
+
+After deploying, check readiness, refresh a nested route, sign in, save a resume and confirm it persists across sessions. Test sharing and revocation with fictional data. Rate limits are per instance. Use a shared limiter before scaling horizontally. Retain a tested database backup and the previous release for rollback.
+
+## Optional local summary assistance
 
 Under **Summary → Explore AI options**, choose a mode and review the exact text. Only **Allow once & rewrite** starts generation. Each click authorizes one rewrite of that summary using the selected instruction. The app sends no other resume fields to Ollama. No cloud fallback or automatic retries are configured. Stop, discard or apply the suggestion. Applying it counts as an edit and follows the usual autosave rules.
 
@@ -29,25 +76,3 @@ OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_NUM_PARALLEL=1 ollama serve
 The API asks Ollama to unload the model after each generation. The first response may take a few seconds longer. All manual features work without Ollama.
 
 Run `node server/tests/writing.mjs --allow-local-rewrite` only when you want one live test with synthetic text. It also checks unauthenticated requests, invalid consent and replay protection. Request IDs are held in memory for ten minutes per server process.
-
-## Production
-
-Deploy one Node 24 service behind an HTTPS reverse proxy. Express serves the built SPA and API together. Leave VITE_BACKEND_URL unset. Use a dedicated MongoDB database with authentication, TLS, restricted network access and backups. The local Compose database is for development only.
-
-1. Install and build with `npm --prefix client ci && npm --prefix client run build && npm --prefix server ci --omit=dev`.
-2. Set the variables listed in server/.env.example in the host secret manager. Generate a unique JWT_SECRET with `openssl rand -hex 48`. Set APP_ORIGIN to the exact HTTPS origin with no trailing slash. Use a verified sender and SMTP credentials unless email is explicitly disabled. Never copy a development .env to production.
-3. Keep HOST on loopback for a local reverse proxy or use 0.0.0.0 on a private container network. Configure TRUST_PROXY_HOPS only for a known fixed proxy path with direct access blocked. Configure HTTPS redirection, forwarded headers and a 4 MB request limit at the proxy.
-4. Start with `npm --prefix server start`. Check `/api/health`, refresh a nested SPA route, and test delivery of verification and reset emails before directing users to the service.
-5. Rate limits are in memory per instance. Add a shared limiter before horizontal scaling. The writing API and AI controls are disabled in production. No external AI provider is configured.
-
-Old public URLs based on database IDs no longer work. Save a public resume and copy its new link. Switching back to private revokes that link. Verification and reset codes issued before the upgrade must be requested again. The 12-character minimum applies to new and reset passwords. Existing accounts can still log in.
-
-For rollback, retain the prior release and a tested database backup. Never restore old public links or plaintext codes as part of a rollback.
-
-### Render and Atlas
-
-Use the root render.yaml Blueprint with the GitHub main branch. It sets up one free Frankfurt web service, builds the frontend with dev dependencies, serves it through Express, and generates a private JWT secret. APP_ORIGIN defaults to Render’s RENDER_EXTERNAL_URL. Set APP_ORIGIN explicitly for a custom domain. Free instances can sleep and are intended for evaluation.
-
-Create a separate Atlas database user with readWrite only on perfectme. Allow the service’s outbound IP ranges in Atlas. Use an Atlas SRV URI with /perfectme before its query string. Enter MONGODB_URI as a secret on Render. The Blueprint disables verification and password reset with VITE_EMAIL_ENABLED=false. To enable them, add SMTP_USER, SMTP_PASS (Brevo SMTP key) and SENDER_EMAIL (verified sender) as Render secrets, change the flag to "true" in render.yaml and rebuild. Keep the flag identical at build time and runtime. The Blueprint uses port 2525 with STARTTLS. Never commit credentials.
-
-After deployment check /api/health and verify signup, persistent resume edits, private links and email delivery on the assigned HTTPS domain.
