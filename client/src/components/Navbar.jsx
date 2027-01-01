@@ -21,7 +21,7 @@ export default function Navbar() {
     <Link to="/"><img width="152" src="/logo.svg" alt="PerfectMe"/></Link>
     {userData ? <>
       <Link to="/app" className="navlink">My resumes</Link>
-      {!userData.isAccountVerified && <button className="quiet" aria-label="Verify email" onClick={() => account('send-verify-otp')}><ShieldCheck size={17}/><span>Verify email</span></button>}
+      {import.meta.env.VITE_EMAIL_ENABLED !== 'false' && !userData.isAccountVerified && <button className="quiet" aria-label="Verify email" onClick={() => account('send-verify-otp')}><ShieldCheck size={17}/><span>Verify email</span></button>}
       <b className="avatar" title={userData.name}>{userData.name.slice(0,1).toUpperCase()}</b>
       <button aria-label="Log out" title="Log out" onClick={() => account('logout')}><LogOut size={19}/></button>
     </> : <><Link to="/login">Log in</Link><Link className="primary" to="/login?state=register">Get started</Link></>}

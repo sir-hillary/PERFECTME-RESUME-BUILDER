@@ -17,7 +17,7 @@ async function start(mode) {
     stdio:['ignore','pipe','inherit'],
     env:{...process.env, NODE_ENV:mode, HOST:'127.0.0.1', PORT:'0', JWT_SECRET:randomUUID(),
       MONGODB_URI:uri,APP_ORIGIN:'',RENDER_EXTERNAL_URL:'https://perfectme.example',TRUST_PROXY_HOPS:'1',
-      SMTP_USER:mode==='production'?'test':'',SMTP_PASS:'test',SENDER_EMAIL:'test@example.invalid',SMTP_HOST:'127.0.0.1'}
+      VITE_EMAIL_ENABLED:String(mode!=='production'),SMTP_USER:'',SMTP_PASS:'',SENDER_EMAIL:'',SMTP_HOST:'127.0.0.1'}
   })
   servers.push(child)
   return new Promise((resolve,reject)=>{
@@ -123,6 +123,9 @@ try {
   const unknown = await request('auth/send-reset-otp','','POST',{email:'unknown@example.invalid'})
   assert.equal((await unknown.json()).success,true)
   base = await start('production')
+  for (const path of ['send-reset-otp','reset-password','send-verify-otp','verify-account']) {
+    await request('auth/'+path,'','POST',{},503)
+  }
   const html = await fetch(new URL('/app/builder/example',base))
   assert.match(await html.text(),/PerfectMe Resume Builder/)
   assert.match(html.headers.get('content-security-policy'),/frame-ancestors 'none'/)

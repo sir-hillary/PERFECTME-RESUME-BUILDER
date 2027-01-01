@@ -35,7 +35,7 @@ Run `node server/tests/writing.mjs --allow-local-rewrite` only when you want one
 Deploy one Node 24 service behind an HTTPS reverse proxy. Express serves the built SPA and API together. Leave VITE_BACKEND_URL unset. Use a dedicated MongoDB database with authentication, TLS, restricted network access and backups. The local Compose database is for development only.
 
 1. Install and build with `npm --prefix client ci && npm --prefix client run build && npm --prefix server ci --omit=dev`.
-2. Set the variables listed in server/.env.example in the host secret manager. Generate a unique JWT_SECRET with `openssl rand -hex 48`. Set APP_ORIGIN to the exact HTTPS origin with no trailing slash. Use a verified sender and SMTP credentials. Never copy a development .env to production.
+2. Set the variables listed in server/.env.example in the host secret manager. Generate a unique JWT_SECRET with `openssl rand -hex 48`. Set APP_ORIGIN to the exact HTTPS origin with no trailing slash. Use a verified sender and SMTP credentials unless email is explicitly disabled. Never copy a development .env to production.
 3. Keep HOST on loopback for a local reverse proxy or use 0.0.0.0 on a private container network. Configure TRUST_PROXY_HOPS only for a known fixed proxy path with direct access blocked. Configure HTTPS redirection, forwarded headers and a 4 MB request limit at the proxy.
 4. Start with `npm --prefix server start`. Check `/api/health`, refresh a nested SPA route, and test delivery of verification and reset emails before directing users to the service.
 5. Rate limits are in memory per instance. Add a shared limiter before horizontal scaling. The writing API and AI controls are disabled in production. No external AI provider is configured.
@@ -48,6 +48,6 @@ For rollback, retain the prior release and a tested database backup. Never resto
 
 Use the root render.yaml Blueprint with the GitHub main branch. It sets up one free Frankfurt web service, builds the frontend with dev dependencies, serves it through Express, and generates a private JWT secret. APP_ORIGIN defaults to Render’s RENDER_EXTERNAL_URL. Set APP_ORIGIN explicitly for a custom domain. Free instances can sleep and are intended for evaluation.
 
-Create a separate Atlas database user with readWrite only on perfectme. Allow the service’s outbound IP ranges in Atlas. Use an Atlas SRV URI with /perfectme before its query string. Enter MONGODB_URI, SMTP_USER, SMTP_PASS (Brevo SMTP key) and SENDER_EMAIL (verified sender) as secret inputs on Render. The Blueprint uses port 2525 with STARTTLS. Never commit credentials.
+Create a separate Atlas database user with readWrite only on perfectme. Allow the service’s outbound IP ranges in Atlas. Use an Atlas SRV URI with /perfectme before its query string. Enter MONGODB_URI as a secret on Render. The Blueprint disables verification and password reset with VITE_EMAIL_ENABLED=false. To enable them, add SMTP_USER, SMTP_PASS (Brevo SMTP key) and SENDER_EMAIL (verified sender) as Render secrets, change the flag to "true" in render.yaml and rebuild. Keep the flag identical at build time and runtime. The Blueprint uses port 2525 with STARTTLS. Never commit credentials.
 
 After deployment check /api/health and verify signup, persistent resume edits, private links and email delivery on the assigned HTTPS domain.

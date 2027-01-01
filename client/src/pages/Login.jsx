@@ -58,11 +58,12 @@ export default function Login(){
         <label>Email address
           <span className="entry-box"><Mail size={18}/><input name="email" type="email" placeholder="Email address" autoComplete="email" required disabled={busy}/></span>
         </label>
-        <div className="password-row"><label htmlFor="password">Password</label>{!signup && <Link to="/reset-password">Forgot password?</Link>}</div>
+        <div className="password-row"><label htmlFor="password">Password</label>{import.meta.env.VITE_EMAIL_ENABLED !== 'false' && !signup && <Link to="/reset-password">Forgot password?</Link>}</div>
         <div className="entry-box"><LockKeyhole size={18}/>
           <input id="password" type={visible?'text':'password'} name="password" minLength={signup?12:undefined} placeholder={signup?'At least 12 characters':'Password'} autoComplete={signup?'new-password':'current-password'} required disabled={busy}/>
           <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>show(!visible)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button>
         </div>
+        {import.meta.env.VITE_EMAIL_ENABLED === 'false' && <small>Password reset is unavailable. Keep your password safe.</small>}
         {error && <p role="alert">{error}</p>}
         <button className="primary" type="submit" disabled={busy}>{busy?'Please wait…':signup?'Create account':'Log in'}<ArrowRight size={18}/></button>
         <div className="account-switch">{signup?'Already have an account?':'New to PerfectMe?'} <button type="button" disabled={busy} onClick={switchMode}>{signup?'Log in':'Create account'}</button></div>

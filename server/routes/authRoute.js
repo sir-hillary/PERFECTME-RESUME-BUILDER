@@ -5,6 +5,10 @@ import { isAuthenticated, login, logout, register, resetPassword, sendResetOtp, 
 import userAuth from '../middlewares/userAuth.js';
 
 const authRouter = express.Router()
+if (process.env.VITE_EMAIL_ENABLED === 'false') {
+  authRouter.post(['/send-verify-otp','/verify-account','/send-reset-otp','/reset-password'], (_req,res) =>
+    res.status(503).json({success:false,message:'Email verification and password reset are disabled.'}))
+}
 authRouter.use(authInput)
 const delivery = rateLimit({windowMs:900000,limit:6,legacyHeaders:false,message:{success:false,message:"Too many requests. Try again later."}})
 

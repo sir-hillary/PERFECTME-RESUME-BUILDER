@@ -22,7 +22,7 @@ if (!env.MONGODB_URI || !env.JWT_SECRET || env.JWT_SECRET.length < 32) {
 if (production) {
   if (!origin?.startsWith('https://') || new URL(origin).origin !== origin)
     throw new Error('APP_ORIGIN must be an HTTPS origin without a trailing slash')
-  if (!env.SMTP_USER || !env.SMTP_PASS || !env.SENDER_EMAIL) throw new Error('Set production email credentials')
+  if (env.VITE_EMAIL_ENABLED !== 'false' && (!env.SMTP_USER || !env.SMTP_PASS || !env.SENDER_EMAIL)) throw new Error('Set production email credentials')
   if (!existsSync(dist+'index.html')) throw new Error('Build the frontend before starting production')
 }
 
