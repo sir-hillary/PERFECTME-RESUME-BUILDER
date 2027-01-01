@@ -16,7 +16,7 @@ async function start(mode) {
     cwd:fileURLToPath(new URL('../',import.meta.url)),
     stdio:['ignore','pipe','inherit'],
     env:{...process.env, NODE_ENV:mode, HOST:'127.0.0.1', PORT:'0', JWT_SECRET:randomUUID(),
-      MONGODB_URI:uri,APP_ORIGIN:'https://perfectme.example',TRUST_PROXY_HOPS:'',
+      MONGODB_URI:uri,APP_ORIGIN:'',RENDER_EXTERNAL_URL:'https://perfectme.example',TRUST_PROXY_HOPS:'1',
       SMTP_USER:mode==='production'?'test':'',SMTP_PASS:'test',SENDER_EMAIL:'test@example.invalid',SMTP_HOST:'127.0.0.1'}
   })
   servers.push(child)

@@ -14,12 +14,13 @@ import writing from './routes/writing.js'
 
 const env = process.env
 const production = env.NODE_ENV === 'production'
+const origin = env.APP_ORIGIN || env.RENDER_EXTERNAL_URL
 const dist = fileURLToPath(new URL('../client/dist/',import.meta.url))
 if (!env.MONGODB_URI || !env.JWT_SECRET || env.JWT_SECRET.length < 32) {
   throw new Error('Set MONGODB_URI and a random JWT_SECRET of at least 32 characters')
 }
 if (production) {
-  if (!env.APP_ORIGIN?.startsWith('https://') || new URL(env.APP_ORIGIN).origin !== env.APP_ORIGIN)
+  if (!origin?.startsWith('https://') || new URL(origin).origin !== origin)
     throw new Error('APP_ORIGIN must be an HTTPS origin without a trailing slash')
   if (!env.SMTP_USER || !env.SMTP_PASS || !env.SENDER_EMAIL) throw new Error('Set production email credentials')
   if (!existsSync(dist+'index.html')) throw new Error('Build the frontend before starting production')
@@ -36,7 +37,7 @@ app.use(helmet({
   }},
   referrerPolicy:{policy:'no-referrer'}
 }))
-const origins = production ? [env.APP_ORIGIN] : ['http://localhost:5173','http://127.0.0.1:5173']
+const origins = production ? [origin] : ['http://localhost:5173','http://127.0.0.1:5173']
 app.use('/api',(req,res,next)=>{
   res.set('Cache-Control','no-store')
   if (!['GET','HEAD'].includes(req.method) &&

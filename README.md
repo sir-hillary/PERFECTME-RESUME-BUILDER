@@ -43,3 +43,11 @@ Deploy one Node 24 service behind an HTTPS reverse proxy. Express serves the bui
 Old public URLs based on database IDs no longer work. Save a public resume and copy its new link. Switching back to private revokes that link. Verification and reset codes issued before the upgrade must be requested again. The 12-character minimum applies to new and reset passwords. Existing accounts can still log in.
 
 For rollback, retain the prior release and a tested database backup. Never restore old public links or plaintext codes as part of a rollback.
+
+### Render and Atlas
+
+Use the root render.yaml Blueprint with the GitHub main branch. It sets up one free Frankfurt web service, builds the frontend with dev dependencies, serves it through Express, and generates a private JWT secret. APP_ORIGIN defaults to Render’s RENDER_EXTERNAL_URL. Set APP_ORIGIN explicitly for a custom domain. Free instances can sleep and are intended for evaluation.
+
+Create a separate Atlas database user with readWrite only on perfectme. Allow the service’s outbound IP ranges in Atlas. Use an Atlas SRV URI with /perfectme before its query string. Enter MONGODB_URI, SMTP_USER, SMTP_PASS (Brevo SMTP key) and SENDER_EMAIL (verified sender) as secret inputs on Render. The Blueprint uses port 2525 with STARTTLS. Never commit credentials.
+
+After deployment check /api/health and verify signup, persistent resume edits, private links and email delivery on the assigned HTTPS domain.
