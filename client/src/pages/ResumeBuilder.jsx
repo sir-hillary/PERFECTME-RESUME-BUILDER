@@ -1,178 +1,236 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { dummyResumeData } from "../assets/assets";
-import { ArrowLeft, Briefcase, ChevronLeft, ChevronRight, DownloadIcon, EyeIcon, EyeOffIcon, FileText, FolderIcon, GraduationCap, Share2Icon, Sparkles, User } from "lucide-react";
-import PersonalInfoForm from "../components/PersonalInfoForm";
-import ResumePreview from "../components/ResumePreview";
-import TemplateSelector from "../components/TemplateSelector";
-import ColorPicker from "../components/ColorPicker";
-import ProfessionalSummary from "../components/ProfessionalSummary";
-import ExperienceForm from "../components/ExperienceForm";
-import EducationForm from "../components/EducationForm";
-import ProjectForm from "../components/ProjectForm";
-import SkillsForm from "../components/SkillsForm";
+import {AppContext} from '../context/AppContext'
+import {useContext,useEffect,useState} from 'react'
+import {Link,useParams,useBlocker} from 'react-router-dom'
+import {toast} from 'react-toastify'
+import {ArrowLeft,ArrowUp,ArrowDown,Undo2,Redo2,Printer,FileText,Share2} from 'lucide-react'
+import {resumes} from '../api/resumes'
+import ResumePreview from '../components/ResumePreview'
+import {asText,headings,orderFor} from '../components/resumeSections'
+import DesignBar from '../components/DesignBar'
+import {UserRound,AlignLeft,BriefcaseBusiness,FolderOpen,GraduationCap,Shapes,PlusCircle,SlidersHorizontal,ListChecks,LockKeyhole,Globe,CloudCheck,Eye,PencilLine} from 'lucide-react'
+import './studio.css'
+import PersonalInfoForm from '../components/forms/PersonalInfoForm'
+import ProfessionalSummary from '../components/forms/ProfessionalSummary'
+import ExperienceForm from '../components/forms/ExperienceForm'
+import EducationForm from '../components/forms/EducationForm'
+import ProjectForm from '../components/forms/ProjectForm'
+import SkillsForm from '../components/forms/SkillsForm'
+import ExtraSections from '../components/forms/ExtraSections'
 
-const ResumeBuilder = () => {
-  const { resumeId } = useParams();
-  const [resumeData, setResumeData] = useState({
-    _id: "",
-    title: "",
-    personal_info: {},
-    professional_summary: "",
-    experience: [],
-    education: [],
-    project: [],
-    skills: [],
-    template: "classic",
-    accent_color: "#3B82f6",
-    public: false,
-  });
+const forms = {personal_info:PersonalInfoForm,professional_summary:ProfessionalSummary,experience:ExperienceForm,
+  education:EducationForm,project:ProjectForm,skills:SkillsForm,extras:ExtraSections}
+const icons = {personal_info:UserRound,professional_summary:AlignLeft,experience:BriefcaseBusiness,project:FolderOpen,education:GraduationCap,skills:Shapes,extras:PlusCircle,layout:SlidersHorizontal,review:ListChecks}
+const tabs = {personal_info:'Personal info',...headings,extras:'More sections',layout:'Layout',review:'Review'}
 
-  const loadExistingResume = async () => {
-    const resume = dummyResumeData.find((resume) => resume._id === resumeId);
+function LayoutOptions({data,change}){
+  const order = orderFor(data)
+  function move(i,delta){
+    const next = order.slice()
+    next.splice(i+delta,0,...next.splice(i,1))
+    change('section_order',next)
+  }
+  return <div className="extra">
+    <h3>Page setup</h3>
+    <div className="flex gap-4">
+      <label>Paper<select value={data.paper} onChange={e=>change('paper',e.target.value)}>
+        <option value="letter">US Letter</option><option>A4</option></select></label>
+      <label>Spacing<select value={data.density} onChange={e=>change('density',e.target.value)}>
+        <option value="compact">Compact</option><option value="normal">Normal</option><option value="relaxed">Relaxed</option></select></label>
+    </div>
+    <h3>Section order</h3>
+    <p>Empty sections are omitted. Atelier keeps skills and education in the sidebar.</p>
+    {order.map((key,i)=><div className="order-row" key={key}>
+      <span className="mr-auto">{headings[key]}</span>
+      <button disabled={!i} aria-label={'Move '+headings[key]+' up'} onClick={()=>move(i,-1)}><ArrowUp size={17}/></button>
+      <button disabled={i===order.length-1} aria-label={'Move '+headings[key]+' down'} onClick={()=>move(i,1)}><ArrowDown size={17}/></button>
+    </div>)}
+  </div>
+}
 
-    if (resume) {
-      setResumeData(resume);
-      document.title = resume.title;
-    }
-  };
-
-  const [activeSectionIndex, setActiveSectionIndex] = useState(0)
-  const [removeBackground, setRemoveBackground] = useState(0)
-
-  const sections = [
-    {id: "personal", name: 'Personal Info', icon: User},
-    {id: "summary", name: 'Summary', icon: FileText},
-    {id: "experience", name: 'Experience', icon: Briefcase},
-    {id: "education", name: 'Education', icon: GraduationCap},
-    {id: "projects", name: 'Projects', icon: FolderIcon},
-    {id: "skills", name: 'Skills', icon: Sparkles},
+function Review({data,select}){
+  const info = data.personal_info
+  const checks = [
+    ['personal_info','Add your full name',info.full_name?.trim()],
+    ['personal_info','Check your contact email',/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(info.email)],
+    ['professional_summary','Write a short introduction',data.professional_summary.trim()],
+    ['experience','Describe a role or project', [...data.experience,...data.project].some(row=>row.description?.trim())],
+    ['experience','Check your employment dates',data.experience.every(row=>row.is_current || !row.end_date || row.start_date<=row.end_date)],
+    ['skills','List your relevant skills',data.skills.length],
+    ['education','Include education or training',data.education.some(row=>row.institution || row.degree) || data.extras?.some(row=>row.heading==='Certifications' && row.title)]
   ]
+  const missing = checks.filter(([, ,ok])=>!ok)
+  return <div className="extra">
+    <h3>Resume review</h3>
+    <p>{asText(data).split(/\s+/).filter(Boolean).length} words including headings. These optional checks run in your browser.</p>
+    {missing.length ? missing.map(([key,label])=><button className="order-row w-full" key={label} onClick={()=>select(key)}>{label} →</button>) : <p>All basic checks passed.</p>}
+    <p className="mt-4">Before exporting, check your dates, replace vague claims with specific results and review the page breaks in print preview.</p>
+  </div>
+}
 
-  const activeSection = sections[activeSectionIndex]
+function exportText(data){
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([asText(data)],{type:'text/plain;charset=utf-8'}))
+  link.download = data.title+'.txt'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
 
-  useEffect(() => {
-    loadExistingResume();
-  }, []);
+export default function ResumeBuilder(){
+  const {resumeId} = useParams()
+  return <Editor key={resumeId} id={resumeId}/>
+}
 
-  const changeResumeVisibility = async () => {
-    setResumeData({...resumeData, public: !resumeData.public})
-  }
+function Editor({id}){
+  const [data,setData] = useState(null)
+  const [saved,setSaved] = useState(null)
+  const [revision,setRevision] = useState('')
+  const [history,setHistory] = useState([])
+  const [future,setFuture] = useState([])
+  const [active,select] = useState('personal_info')
+  const [busy,setBusy] = useState(false)
+  const [failure,setFailure] = useState('')
+  const [expanded,expand] = useState(false)
+  const [preview,showPreview] = useState(false)
+  const [shareId,setShareId] = useState(null)
+  const [visible,setVisible] = useState(false)
+  const dirty = Boolean(data && data!==saved)
 
-  const handleShare = ()=>{
-    const frontendUrl = window.location.href.split('/app')[0]
-    const resumeUrl = frontendUrl + '/view/' + resumeId
+  useEffect(()=>{
+    let active = true
+    resumes.get(id).then(({data})=>{
+      if (!active) return
+      setRevision(data.updatedAt)
+      setVisible(data.public)
+      setShareId(data.shareId)
+      setSaved(data)
+      setData(data)
+      document.title = data.title
+    }).catch(()=>setData(false))
+    return ()=>{active=false;document.title='PerfectMe Resume Builder'}
+  },[id])
 
-    if(navigator.share){
-      navigator.share({url: resumeUrl, text: "My Resume",})
-    }else{
-      alert('Share not supported on this browser.')
+  // Include browser Back and Forward when protecting unsaved edits.
+  const {isLoggedIn} = useContext(AppContext)
+  const blocker = useBlocker(({currentLocation,nextLocation})=>
+    isLoggedIn && dirty && currentLocation.pathname!==nextLocation.pathname)
+  useEffect(()=>{
+    if (blocker.state!=='blocked') return
+    if (window.confirm('Leave without saving your latest edits?')) blocker.proceed()
+    else blocker.reset()
+  },[blocker])
+
+  useEffect(()=>{
+    if (!dirty) return
+    function warn(event){event.preventDefault();event.returnValue=true}
+    function logout(event){
+      if (event.target.closest('button[aria-label="Log out"]') && !window.confirm('Log out without saving your edits?')){
+        event.preventDefault()
+        event.stopPropagation()
+      }
     }
-  }
+    document.addEventListener('click',logout,true)
+    window.addEventListener('beforeunload',warn)
+    return ()=>{window.removeEventListener('beforeunload',warn);document.removeEventListener('click',logout,true)}
+  },[dirty])
 
-  const downloadResume = ()=>{
-    window.print();
-  }
+  useEffect(()=>{
+    if (!dirty || visible || busy || failure) return
+    const timer = setTimeout(()=>write(id,data,revision,false,true),950)
+    return ()=>clearTimeout(timer)
 
-  return (
-    <div>
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <Link
-          to="/app"
-          className="inline-flex gap-2 items-center text-slate-500 hover:text-slate-700 transition-all"
-        >
-          <ArrowLeft className="size-4" /> Back to Dashboard
-        </Link>
+  },[dirty,visible,busy,failure,id,data,revision])
+
+  async function write(id,snapshot,version,publish,auto){
+    setBusy(true)
+    try {
+      const response = await resumes.patch(id,{...snapshot,public:publish},{headers:{'If-Match':version}})
+      setRevision(response.data.updatedAt)
+      setVisible(publish)
+      setShareId(response.data.shareId)
+      setSaved(snapshot)
+      setFailure('')
+      if (!auto) toast.success('Resume saved')
+    } catch(error){
+      setFailure(error.response?.status===401 ? 'Session expired. Download your text before signing in again.' : error.response?.status===409 ? 'Another tab changed this resume. Download your text before reloading.' :
+        error.response?.data?.message || 'Save failed. Check your connection and retry.')
+    } finally {setBusy(false)}
+  }
+  if (!data) return <Link className="block p-8" to="/app">{data===false?'Resume unavailable. Return to dashboard':'Loading…'}</Link>
+
+  function change(key,value){
+    setHistory([...history.slice(-39),data])
+    setFuture([])
+    setData({...data,[key]:value})
+  }
+  function undo(){
+    setFuture([...future,data])
+    setData(history.at(-1))
+    setHistory(history.slice(0,-1))
+  }
+  function redo(){
+    setHistory([...history,data])
+    setData(future.at(-1))
+    setFuture(future.slice(0,-1))
+  }
+  function toggle(){
+    if (!visible && !window.confirm('Save and publish this resume, including contact information, to anyone with the link?')) return
+    write(id,data,revision,!visible,false)
+  }
+  const Form = forms[active]
+  const keys = Object.keys(tabs)
+  const step = keys.indexOf(active)
+  const sections = keys.slice(0,7)
+  function populated(key){
+    if(key==='personal_info')return Boolean(data.personal_info.full_name?.trim())
+    return typeof data[key]==='string'?Boolean(data[key].trim()):data[key]?.some(row=>Object.values(row).some(v=>typeof v==='string' && v.trim()))
+  }
+  const count = sections.filter(populated).length
+  return <main className={'editor studio'+(expanded?' expanded':'')+(preview?' mobile-preview':'')}>
+    <div className="workspace-bar">
+      <div><Link className="quiet text-sm" to="/app"><ArrowLeft size={16}/>My resumes</Link>
+        <h1 className="text-2xl font-bold mt-2 break-words">{data.title}</h1>
       </div>
-
-      <div className="max-w-7xl mx-auto px-4 pb-8">
-        <div className="grid lg:grid-cols-12 gap-8">
-          {/* left panel -forms */}
-          <div className="relative lg:col-span-5 rounded-lg overflow-hidden">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 pt-1">
-              {/* progress bar using active section index */}
-              <hr className="absolute top-0 left-0 right-0 border-2 border-gray-200"/>
-              <hr className="absolute top-0 left-0 h-1 bg-linear-to-r from-green-500 to-green-600 border-none transition-all duration-2000" style={{width: `${(activeSectionIndex) * 100 / (sections.length - 1)}%`}}/>
-
-              {/* Section navigation */}
-              <div className="flex justify-between items-center mb-6 border-b border-gray-300 py-1">
-                <div className="flex items-center gap-2">
-                  <TemplateSelector selectedTemplate={resumeData.template} onChange={(template)=> setResumeData( prev => ({...prev, template}))} />
-
-                    <ColorPicker selectedColor={resumeData.accent_color} onChange={(color)=> setResumeData(prev => ({...prev, accent_color: color}))} />
-                </div>
-                <div className="flex items-center">
-                  {activeSectionIndex !== 0 && (
-                    <button className="flex items-center gap-1 p-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-all" disabled={activeSectionIndex === 0} onClick={()=> setActiveSectionIndex((prevIndex)=> Math.max(prevIndex - 1, 0))}>
-                      <ChevronLeft className="size-4" /> Previous
-                    </button>
-                  )}
-
-                  <button className={`flex items-center gap-1 p-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-all ${activeSectionIndex === sections.length - 1 && 'opacity-50'}`} disabled={activeSectionIndex === sections.length - 1} onClick={()=> setActiveSectionIndex((prevIndex)=> Math.min(prevIndex + 1, sections.length - 1))}>
-                      Next <ChevronRight className="size-4" />
-                    </button>
-                </div>
-              </div>
-
-              {/* form content */}
-              <div className="space-y-6">
-
-                  {activeSection.id === 'personal' && (
-                    <PersonalInfoForm data={resumeData.personal_info} onChange={(data)=>setResumeData((prev) => ({...prev, personal_info: data }))} removeBackground={removeBackground} setRemoveBackground={setRemoveBackground} />
-                  )}
-
-                  {activeSection.id === 'summary' && (
-                    <ProfessionalSummary data={resumeData.professional_summary} onChange={(data)=>setResumeData(prev => ({...prev, professional_summary: data}))} setResumeData={setResumeData} />
-                  )}
-
-                  {activeSection.id === 'experience' && (
-                    <ExperienceForm data={resumeData.experience} onChange={(data)=>setResumeData(prev => ({...prev, experience: data}))} />
-                  )}
-
-                  {activeSection.id === 'education' && (
-                    <EducationForm data={resumeData.education} onChange={(data)=>setResumeData(prev => ({...prev, education: data}))} />
-                  )}
-
-                  {activeSection.id === 'projects' && (
-                    <ProjectForm data={resumeData.project} onChange={(data)=>setResumeData(prev => ({...prev, project: data}))} />
-                  )}
-
-                  {activeSection.id === 'skills' && (
-                    <SkillsForm data={resumeData.skills} onChange={(data)=>setResumeData(prev => ({...prev, skills: data}))} />
-                  )}
-
-              </div>
-              <button className="bg-linear-to-br from-green-100 to-green-200 ring-green-300 text-green-600 ring hover:ring-green-400 transition-all rounded-md px-6 py-2 mt-6 text-sm">Save Changes</button>
-            </div>
-          </div>
-
-          {/* right panel - preview */}
-          <div className="lg:col-span-7 max-lg:mt-6">
-                  <div className="relative w-full">
-                    <div className="absolute bottom-3 left-0 right-0 flex items-center justify-end gap-2">
-                        {resumeData.public && (
-                          <button onClick={handleShare} className="flex items-center p-2 px-4 gap-2 text-xs bg-linear-to-br from-blue-100 to-blue-200 text-blue-600 rounded-lg ring-blue-300 hover:ring transition-colors">
-                            <Share2Icon className="size-4"/>Share
-                          </button>
-                        )}
-                        <button onClick={changeResumeVisibility} className="flex items-center p-2 px-4 gap-2 text-xs bg-linear-to-br from-purple-100 to-purple-200 text-purple-600 ring-purple-300 rounded-lg hover:ring transition-colors">
-                          {resumeData.public ? <EyeIcon className="size-4"/> : <EyeOffIcon />}
-                          {resumeData.public ? 'Public' : 'Private'}
-                        </button>
-                        <button onClick={downloadResume} className="flex items-center gap-2 px-6 py-2 text-xs bg-linear-to-br from-green-100 to-green-200 text-green-600 rounded-lg ring-green-300 hover:ring transition-colors">
-                          <DownloadIcon className="size-4" />Download
-                        </button>
-                    </div>
-
-                  </div>
-
-                 <ResumePreview data={resumeData} template={resumeData.template} accentColor={resumeData.accent_color}/>
-          </div>
+      <div className="tools">
+        <button className="mobile-switch" onClick={()=>showPreview(!preview)}>{preview?<><PencilLine size={15}/>Edit</>:<><Eye size={15}/>Preview</>}</button>
+        {visible && shareId && <button onClick={()=>window.prompt('Copy the public link',location.origin+'/view/'+shareId)}><Share2 size={15}/>Share</button>}
+        <button disabled={busy} onClick={toggle}>{visible?<Globe size={15}/>:<LockKeyhole size={15}/>}{visible?'Public':'Private'}</button>
+        <button onClick={()=>exportText(data)}><FileText size={15}/>Text</button>
+        <button onClick={()=>window.print()}><Printer size={15}/>Print PDF</button>
+      </div>
+    </div>
+    <div className="studio-grid">
+      <aside className="outline-panel">
+        <div className="outline-top"><span>Sections</span><b>{count} / 7</b></div>
+        <div className="fill-track"><div style={{width:count/7*100+'%'}}/></div>
+        <nav className="tablist" aria-label="Resume sections">{keys.map(key=>{
+          const Icon=icons[key]
+          return <button key={key} aria-pressed={active===key} onClick={()=>select(key)}><Icon size={17}/>{tabs[key]}{sections.includes(key) && populated(key) && <i/>}</button>
+        })}</nav>
+      </aside>
+      <section id="resume-fields" className="editor-panel">
+        <div className="edit-actions">
+          <button aria-label="Undo" title="Undo" disabled={!history.length} onClick={undo}><Undo2 size={17}/></button>
+          <button aria-label="Redo" title="Redo" disabled={!future.length} onClick={redo}><Redo2 size={17}/></button>
+          <small role="status">{!busy && !failure && !dirty && <CloudCheck size={15}/>}{busy?'Saving…':failure?'Not saved':dirty?(visible?'Unpublished changes':'Waiting to save…'):visible?'Manual save':'Autosave on'}</small>
+          <button disabled={busy} className="chip" onClick={()=>write(id,data,revision,visible,false)}>Save Changes</button>
+        </div>
+        {visible && !shareId && <p>Save to generate a new sharing link. Previous links have expired.</p>}
+        {failure && <p role="alert" className="text-red-700 mb-3 text-sm">{failure}</p>}
+        {Form && <Form onPhoto={image=>setData(current=>({...current,personal_info:{...current.personal_info,image}}))} key={active} data={data[active]??[]} onChange={value=>change(active,value)}/>}
+        {active==='layout' && <LayoutOptions data={data} change={change}/>}
+        {active==='review' && <Review data={data} select={select}/>}
+        <div className="section-footer">
+          <button className="chip" disabled={!step} onClick={()=>select(keys[step-1])}>Previous</button>
+          {step<keys.length-1 && <button className="chip" onClick={()=>select(keys[step+1])}>Next · {tabs[keys[step+1]]} →</button>}
+        </div>
+      </section>
+      <div className="proof">
+        <DesignBar data={data} change={change} expanded={expanded} expand={expand}/>
+        <div className="preview-bed">
+          <div className="proof-heading"><span>Live preview</span><span>{data.paper==='A4'?'A4':'US Letter'} · {data.density||'normal'}</span></div>
+          <ResumePreview data={data}/>
         </div>
       </div>
     </div>
-  );
-};
-
-export default ResumeBuilder;
+  </main>
+}

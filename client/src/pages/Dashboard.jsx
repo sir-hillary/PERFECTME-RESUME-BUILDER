@@ -1,294 +1,131 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-import {
-  FilePenLineIcon,
-  PencilIcon,
-  PlusIcon,
-  TrashIcon,
-  UploadCloud,
-  UploadCloudIcon,
-  XIcon,
-} from "lucide-react";
-import React, { useEffect, useState } from "react";
-import { dummyResumeData } from "../assets/assets";
-import { useNavigate } from 'react-router-dom'
+import {useEffect,useState,useContext} from 'react'
+import {Link,useNavigate} from 'react-router-dom'
+import {Copy, Plus, Pencil, Trash2, Lock, Globe, ArrowUpRight, X, Search, Check, ArrowRight, FilePlus2} from 'lucide-react'
+import {toast} from 'react-toastify'
+import './dashboard.css'
+import ResumePreview from '../components/ResumePreview'
+import {collection,example} from '../components/collection'
+import {resumes} from '../api/resumes'
+import {AppContext} from '../context/AppContext'
 
-const Dashboard = () => {
-  const navigate = useNavigate()
-  const colors = ["#16a34a", "#0284c7", "#9333ea", "#d97706", "#dc2626"];
-  const [allResumes, setAllResumes] = useState([]);
-  const [showCreateResume, setShowCreateResume] = useState(false);
-  const [showUploadResume, setShowUploadResume] = useState(false);
-  const [title, setTitle] = useState('');
-  const [resume, setResume] = useState(null);
-  const [editResumeId, setEditResumeId] = useState('');
+function TemplateChoices({initial,choose}){
+  return <div className="choices">{Object.entries(collection).map(([key,design])=>{
+    const content = <>
+      <div className="choice-print" inert aria-hidden="true"><ResumePreview sample data={example(key)}/></div>
+      <span>{design.name}{choose?<Plus size={16}/>:<Check size={15}/>}</span>
+    </>
+    return choose ? <button type="button" key={key} onClick={()=>choose(key)}>{content}</button> :
+      <label key={key}><input type="radio" name="design" value={key} defaultChecked={key===(initial||'classic')}/>{content}</label>
+  })}</div>
+}
 
-  const loadAllResumes = async () => {
-    setAllResumes(dummyResumeData);
-  };
-
-  const createResume = async (e) => {
-    e.preventDefault()
-    setShowCreateResume(false)
-    navigate(`/app/builder/res123`)
+function Miniature({item}){
+  const data = {
+    template:item.template,accent_color:item.accent_color,
+    personal_info:item.personal_info||{},professional_summary:item.professional_summary?.slice(0,260),
+    education:[],skills:[],experience:[],project:[]
   }
-
-  const uploadResume = async (e) => {
-    e.preventDefault()
-    setShowUploadResume(false)
-    navigate(`/app/builder/res123`)
-  }
-
-  const editTitle = async (e) => {
-    e.preventDefault()
-  }
-
-  const deleteResume = async (resumeId) => {
-    const confirm = window.confirm('Are you sure you want to delete this resume?')
-    if (confirm) {
-      setAllResumes(prev => prev.filter(resume => resume._id !== resumeId))
-    }
-  }
-
-  useEffect(() => {
-    loadAllResumes();
-  }, []);
-
-  return (
-    <div className="min-h-screen bg-linear-to-br from-green-50 to-green-100 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Your Resumes
-          </h1>
-          <p className="text-gray-600">
-            Create, manage, and perfect your professional resumes
-          </p>
-        </div>
-
-        {/* Action Cards */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-8">
-          <button 
-            onClick={() => setShowCreateResume(true)} 
-            className="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-6 group hover:shadow-lg hover:border-green-300 transition-all duration-300 cursor-pointer"
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center group-hover:bg-green-200 transition-colors">
-                <PlusIcon size={6} className=" text-green-600" />
-              </div>
-              <div className="text-left">
-                <h3 className="font-semibold text-gray-900 group-hover:text-green-700 transition-colors">
-                  Craft a Resume
-                </h3>
-                <p className="text-sm text-gray-600">
-                  Build from scratch with our AI-powered builder
-                </p>
-              </div>
-            </div>
-          </button>
-
-          <button 
-            onClick={() => setShowUploadResume(true)} 
-            className="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-6 group hover:shadow-lg hover:border-green-300 transition-all duration-300 cursor-pointer"
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center group-hover:bg-green-200 transition-colors">
-                <UploadCloudIcon size={6} className=" text-green-600" />
-              </div>
-              <div className="text-left">
-                <h3 className="font-semibold text-gray-900 group-hover:text-green-700 transition-colors">
-                  Upload Existing
-                </h3>
-                <p className="text-sm text-gray-600">
-                  Enhance your current resume with AI
-                </p>
-              </div>
-            </div>
-          </button>
-        </div>
-
-        {/* Resumes Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {allResumes.map((resume, index) => {
-            const baseColor = colors[index % colors.length];
-            return (
-              <button
-                onClick={() => navigate(`/app/builder/${resume._id}`)}
-                key={index}
-                className="relative bg-white rounded-xl shadow-sm border border-gray-200 p-4 group hover:shadow-lg transition-all duration-300 cursor-pointer text-left"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: baseColor + '20' }}>
-                    <FilePenLineIcon size={5} style={{ color: baseColor }} />
-                  </div>
-                  <div 
-                    onClick={e => e.stopPropagation()} 
-                    className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity"
-                  >
-                    <PencilIcon 
-                      onClick={() => { setEditResumeId(resume._id); setTitle(resume.title) }} 
-                      className="size-5 p-1 hover:bg-gray-100 rounded text-gray-600 transition-colors" 
-                    />
-                    <TrashIcon 
-                      onClick={() => deleteResume(resume._id)} 
-                      className="size-5 p-1 hover:bg-red-50 rounded text-red-500 transition-colors" 
-                    />
-                  </div>
-                </div>
-
-                <h3 className="font-semibold text-gray-900 mb-2 line-clamp-2" style={{ color: baseColor }}>
-                  {resume.title}
-                </h3>
-                
-                <p className="text-xs text-gray-500">
-                  Updated {new Date(resume.updatedAt).toLocaleDateString()}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Empty State */}
-        {allResumes.length === 0 && (
-          <div className="text-center py-12">
-            <FilePenLineIcon size={16} className=" text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No resumes yet</h3>
-            <p className="text-gray-600 mb-6">Create your first resume to get started</p>
-            <button 
-              onClick={() => setShowCreateResume(true)}
-              className="bg-green-500 text-white px-6 py-2 rounded-full hover:bg-green-600 transition-colors"
-            >
-              Create Resume
-            </button>
-          </div>
-        )}
-
-        {/* Create Resume Modal */}
-        {showCreateResume && (
-          <form onSubmit={createResume} onClick={() => setShowCreateResume(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div onClick={e => e.stopPropagation()} className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-gray-900">Create New Resume</h2>
-                <XIcon  size={5}
-                  className=" text-gray-400 hover:text-gray-600 cursor-pointer transition-colors" 
-                  onClick={() => { setShowCreateResume(false); setTitle('') }} 
-                />
-              </div>
-              
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Resume Title
-                </label>
-                <input 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  value={title} 
-                  type="text" 
-                  placeholder="e.g., Software Engineer Resume" 
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all"
-                  required 
-                />
-              </div>
-
-              <button className="w-full py-3.5 bg-green-500 text-white rounded-full font-medium hover:bg-green-600 transition-colors shadow-lg shadow-green-200">
-                Create Resume
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Upload Resume Modal */}
-        {showUploadResume && (
-          <form onSubmit={uploadResume} onClick={() => setShowUploadResume(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div onClick={e => e.stopPropagation()} className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-gray-900">Upload Resume</h2>
-                <XIcon  size={5}
-                  className=" text-gray-400 hover:text-gray-600 cursor-pointer transition-colors" 
-                  onClick={() => { setShowUploadResume(false); setTitle('') }} 
-                />
-              </div>
-              
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Resume Title
-                </label>
-                <input 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  value={title} 
-                  type="text" 
-                  placeholder="e.g., My Current Resume" 
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all mb-4"
-                  required 
-                />
-
-                <label htmlFor="resume-input" className="block text-sm font-medium text-gray-700 mb-2">
-                  Resume File
-                </label>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-green-400 transition-colors cursor-pointer">
-                  <input 
-                    type="file" 
-                    id='resume-input' 
-                    accept=".pdf,.doc,.docx" 
-                    hidden 
-                    onChange={(e) => setResume(e.target.files[0])} 
-                  />
-                  {resume ? (
-                    <div className="text-green-600">
-                      <p className="font-medium">{resume.name}</p>
-                      <p className="text-sm text-gray-500">Click to change file</p>
-                    </div>
-                  ) : (
-                    <div className="text-gray-500">
-                      <UploadCloud size={8} className=" mx-auto mb-2" />
-                      <p className="font-medium">Click to upload resume</p>
-                      <p className="text-sm">PDF, DOC, DOCX (Max 5MB)</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <button className="w-full py-3.5 bg-green-500 text-white rounded-full font-medium hover:bg-green-600 transition-colors shadow-lg shadow-green-200">
-                Upload & Enhance
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Edit Title Modal */}
-        {editResumeId && (
-          <form onSubmit={editTitle} onClick={() => setEditResumeId('')} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div onClick={e => e.stopPropagation()} className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-gray-900">Edit Resume Title</h2>
-                <XIcon size={8}
-                  className=" text-gray-400 hover:text-gray-600 cursor-pointer transition-colors" 
-                  onClick={() => { setEditResumeId(''); setTitle('') }} 
-                />
-              </div>
-              
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Resume Title
-                </label>
-                <input 
-                  onChange={(e) => setTitle(e.target.value)} 
-                  value={title} 
-                  type="text" 
-                  placeholder="Enter resume title" 
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all"
-                  required 
-                />
-              </div>
-
-              <button className="w-full py-3.5 bg-green-500 text-white rounded-full font-medium hover:bg-green-600 transition-colors shadow-lg shadow-green-200">
-                Update Title
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+  return <div className="mini" style={{'--tint':item.accent_color}} aria-hidden="true" inert>
+    <div className="snapshot">
+      <ResumePreview sample data={data}/>
+      {!data.professional_summary && <div className="empty-lines"><i/><i/><i/></div>}
     </div>
-  );
-};
+    <span>{collection[item.template].name}</span><ArrowUpRight size={19}/>
+  </div>
+}
 
-export default Dashboard;
+export default function Dashboard(){
+  const [items,setItems] = useState(null)
+  const [query,setQuery] = useState('')
+  const [dialog,setDialog] = useState(()=>{
+    const design = new URLSearchParams(window.location.search).get('design')
+    return Object.hasOwn(collection,design) ? {action:'Create',design} : null
+  })
+  const [busy,setBusy] = useState(false)
+  const {userData} = useContext(AppContext)
+  const navigate = useNavigate()
+  useEffect(() => {
+    resumes.get('').then(({data}) => setItems(data)).catch(() => setItems(false))
+  },[])
+  function dismiss(){
+    if (window.location.search.includes('design=')) navigate('/app',{replace:true})
+    setDialog(null)
+  }
+  async function copy(id){
+    try {
+      const {data} = await resumes.post(id + "/copy")
+      navigate("/app/builder/" + data._id)
+    } catch { toast.error("Could not duplicate resume") }
+  }
+  async function submit(event){
+    event.preventDefault()
+    if (busy) return
+    const title = new FormData(event.currentTarget).get('title')?.trim()
+    const id = dialog.item?._id
+    if (!title && dialog.action !== 'Delete') return toast.error('Please enter a title.')
+    setBusy(true)
+    try {
+      if (!id) {
+        const design = new FormData(event.currentTarget).get('design')
+        const {data} = await resumes.post('',{title,template:design,accent_color:collection[design].color})
+        return navigate('/app/builder/' + data._id,{replace:Boolean(dialog.design)})
+      }
+      const rest = items.filter(item => item._id !== id)
+      if (dialog.action === 'Delete') {
+        await resumes.delete(id)
+        setItems(rest)
+      } else {
+        const {data} = await resumes.patch(id,{title})
+        setItems([data,...rest])
+      }
+      setDialog(null)
+    } catch { toast.error('Could not update your resumes. Please try again.') }
+    finally { setBusy(false) }
+  }
+  const start = design=>setDialog({action:'Create',design})
+  const firstName = userData?.name?.trim().split(/\s+/)[0]
+  const filtered = (items || []).filter(item => item.title.toLowerCase().includes(query.toLowerCase()))
+  return <main className="wrap desk">
+    <section className="welcome">
+      <div><div className="section-kicker">Your workspace</div>
+        <h1>Welcome{firstName && <>, <em>{firstName}.</em></>}</h1>
+        <p>{items?.length ? 'Continue editing or tailor a new version to your next role.' : 'Choose a template to get started. You can switch designs anytime.'}</p>
+      </div>
+      <button className="primary" onClick={()=>start()}><Plus size={19}/>Create Resume</button>
+    </section>
+    {items?.length > 0 && <div className="library"><h2>My resumes <small>{items.length}</small></h2>
+      <label><Search size={17}/><input aria-label="Search resumes" type="search" placeholder="Search resumes" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    </div>}
+    {items === null ? <p role="status">Loading resumes…</p> : items === false ? <button onClick={()=>location.reload()}>Couldn’t load resumes. Retry</button> :
+      !items.length ? <section className="empty">
+        <h2>Start with a <em>template.</em></h2>
+        <TemplateChoices choose={start}/>
+      </section> : !filtered.length ? <div className="no-match">No titles match your search. <button onClick={()=>setQuery('')}>Clear search</button></div> :
+      <section className="cards">{filtered.map(item => <article key={item._id}>
+        <Link to={'/app/builder/'+item._id}>
+          <Miniature item={item}/>
+          <h3>{item.title}</h3>
+        </Link>
+        <div className="details"><span>{item.public ? <Globe size={14}/> : <Lock size={14}/>}{item.public ? 'Public' : 'Private'}</span>
+          <time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</time>
+        </div>
+        <div className="card-actions">
+          <Link to={'/app/builder/'+item._id}>Edit resume <ArrowRight size={15}/></Link>
+          <button title="Duplicate as a private resume" aria-label="Duplicate" onClick={()=>copy(item._id)}><Copy size={16}/></button>
+          <button title="Rename" aria-label="Rename" onClick={()=>setDialog({action:'Rename',item})}><Pencil size={16}/></button>
+          <button title="Delete" aria-label="Delete" onClick={()=>setDialog({action:'Delete',item})}><Trash2 size={16}/></button>
+        </div>
+      </article>)}
+      <button className="new-card" onClick={()=>start()}><FilePlus2 size={26}/>Create another resume</button>
+      </section>}
+    {dialog && <dialog className={dialog.item?'manage':'create'} aria-labelledby="dialog-title" ref={node=>{if(node && !node.open) node.showModal()}} onCancel={dismiss}>
+      <form onSubmit={submit}><button className="close" type="button" aria-label="Close" onClick={dismiss}><X size={20}/></button>
+        <h2 id="dialog-title">{dialog.action} <em>resume</em></h2>
+        {dialog.action === 'Delete' ? <p>Delete “{dialog.item.title}”? This cannot be undone.</p> :
+          <label className="title-field">Resume title<input autoFocus name="title" required maxLength={100} placeholder="e.g. Product designer" defaultValue={dialog.item?.title}/></label>}
+        {!dialog.item && <fieldset><legend>Choose a template</legend><TemplateChoices initial={dialog.design}/></fieldset>}
+        <button disabled={busy} className={'primary '+(dialog.action==='Delete'?'danger':'')} type="submit">{busy?'Please wait…':dialog.action+' resume'}<ArrowRight size={16}/></button>
+      </form>
+    </dialog>}
+  </main>
+}

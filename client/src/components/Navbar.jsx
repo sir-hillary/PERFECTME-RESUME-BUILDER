@@ -1,44 +1,29 @@
-import { Link, useNavigate } from "react-router-dom";
-import React, {  } from "react";
-import { useContext } from "react";
-import { AppContext } from "../context/AppContext";
-import { toast } from "react-toastify";
-import axios from "axios";
+import {useContext} from 'react'
+import {Link,useNavigate} from 'react-router-dom'
+import {LogOut, ShieldCheck} from 'lucide-react'
+import {toast} from 'react-toastify'
+import {AppContext} from '../context/AppContext'
 
-const Navbar = () => {
-  
-  const {userData, setIsLoggedIn, setUserData, backendUrl} = useContext(AppContext)
+export default function Navbar() {
+  const {axios,backendUrl,userData,setUserData,setIsLoggedIn} = useContext(AppContext)
   const navigate = useNavigate()
-
-  const logout = async () => {
+  async function account(action) {
     try {
-      axios.defaults.withCredentials = true;
-      const { data } = await axios.post(backendUrl + '/api/auth/logout');
-
-      if (data && data.success) {
-        setIsLoggedIn(false);
-        setUserData(false);
-        toast.success("Logged out successfully!");
-        navigate('/');
-      }
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
-
-  return (
-    <div className="shadow bg-white">
-      <nav className="flex items-center justify-between max-w-7xl mx-auto px-4 py-3.5 text-slate-800 transition-all">
-        <Link to='/'>
-          <img src="/logo.png" alt="logo" className="h-11 w-auto" />
-        </Link>
-        <div className="flex items-center gap-4 text-sm">
-          <p className="max-sm:hidden">Hi, {userData.name}</p>
-          <button onClick={logout} className="bg-white hover:bg-slate-50 border border-gray-300 px-7 py-1.5 rounded-full active:scale-95 transition-all">Logout</button>
-        </div>
-      </nav>
-    </div>
-  );
-};
-
-export default Navbar;
+      const {data} = await axios.post(backendUrl + '/api/auth/' + action)
+      if (!data.success) return toast.error(data.message)
+      if (action === 'send-verify-otp') return navigate('/email-verify')
+      setUserData(false)
+      setIsLoggedIn(false)
+      navigate('/')
+    } catch { toast.error('Request failed. Please try again.') }
+  }
+  return <header className="mast"><nav className="wrap">
+    <Link to="/"><img width="152" src="/logo.svg" alt="PerfectMe"/></Link>
+    {userData ? <>
+      <Link to="/app" className="navlink">My resumes</Link>
+      {!userData.isAccountVerified && <button className="quiet" aria-label="Verify email" onClick={() => account('send-verify-otp')}><ShieldCheck size={17}/><span>Verify email</span></button>}
+      <b className="avatar" title={userData.name}>{userData.name.slice(0,1).toUpperCase()}</b>
+      <button aria-label="Log out" title="Log out" onClick={() => account('logout')}><LogOut size={19}/></button>
+    </> : <><Link to="/login">Log in</Link><Link className="primary" to="/login?state=register">Get started</Link></>}
+  </nav></header>
+}

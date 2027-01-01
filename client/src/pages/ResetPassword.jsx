@@ -1,4 +1,5 @@
-import React, { useContext, useState } from "react";
+import VerificationCode from "../components/VerificationCode"
+import { useContext, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
 import axios from "axios";
@@ -7,7 +8,6 @@ import { Lock, Mail, ArrowLeft, KeyRound } from "lucide-react";
 
 const ResetPassword = () => {
   const { backendUrl } = useContext(AppContext);
-  axios.defaults.withCredentials = true;
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -16,30 +16,6 @@ const ResetPassword = () => {
   const [otp, setOtp] = useState("");
   const [isOtpSubmitted, setIsOtpSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  const inputRefs = React.useRef([]);
-
-  const handleInput = (e, index) => {
-    if (e.target.value.length > 0 && index < inputRefs.current.length - 1) {
-      inputRefs.current[index + 1].focus();
-    }
-  };
-
-  const handleKeyDown = (e, index) => {
-    if (e.key === "Backspace" && e.target.value === "" && index > 0) {
-      inputRefs.current[index - 1].focus();
-    }
-  };
-
-  const handlePaste = (e) => {
-    const paste = e.clipboardData.getData("text");
-    const pasteArray = paste.split("");
-    pasteArray.forEach((char, index) => {
-      if (inputRefs.current[index]) {
-        inputRefs.current[index].value = char;
-      }
-    });
-  };
 
   const onSubmitEmail = async (e) => {
     e.preventDefault();
@@ -64,9 +40,7 @@ const ResetPassword = () => {
 
   const onSubmitOtp = async (e) => {
     e.preventDefault();
-    const otpArray = inputRefs.current.map((e) => e.value);
-    const enteredOtp = otpArray.join("");
-    setOtp(enteredOtp);
+    setOtp(e.currentTarget.elements.code.value);
     setIsOtpSubmitted(true);
   };
 
@@ -82,6 +56,7 @@ const ResetPassword = () => {
         toast.success(data.message);
         navigate("/login");
       } else {
+        setIsOtpSubmitted(false);
         toast.error(data.message);
       }
     } catch (error) {
@@ -92,20 +67,20 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
+    <div className="recovery min-h-screen flex items-center justify-center p-4">
       {/* Header with Logo */}
       <div className='absolute top-0 left-0 w-full p-6'>
         <Link to="/" className="inline-block">
-          <img 
-            src='/logo.png' 
-            alt="logo" 
-            className='h-10 w-auto hover:opacity-80 transition-opacity' 
+          <img
+            src='/logo.svg'
+            alt="PerfectMe"
+            className='h-10 w-auto hover:opacity-80 transition-opacity'
           />
         </Link>
       </div>
 
       {/* Back Button */}
-      <Link 
+      <Link
         to="/login"
         className='absolute top-6 right-6 flex items-center gap-2 text-gray-600 hover:text-green-700 transition-colors'
       >
@@ -147,18 +122,18 @@ const ResetPassword = () => {
                   disabled={loading}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all bg-white disabled:bg-gray-50"
                   placeholder="Enter your email address"
-                  type="email"
+                  autoComplete="email" type="email"
                 />
               </div>
             </div>
 
             {/* Submit Button */}
-            <button 
+            <button
               type="submit"
               disabled={loading}
               className={`w-full py-3.5 bg-green-500 text-white rounded-full font-medium transition-all ${
-                loading 
-                  ? 'opacity-50 cursor-not-allowed' 
+                loading
+                  ? 'opacity-50 cursor-not-allowed'
                   : 'hover:bg-green-600 active:scale-95 shadow-lg shadow-green-200'
               }`}
             >
@@ -179,42 +154,17 @@ const ResetPassword = () => {
                 Enter Verification Code
               </h1>
               <p className='text-gray-600 text-sm'>
-                Enter the 6-digit code sent to your email
+                {import.meta.env.DEV ? "Check the API terminal or email for your code" : "Enter the code sent to your email"}
               </p>
               <p className='text-green-600 font-medium text-sm mt-2'>
                 {email}
               </p>
             </div>
 
-            {/* OTP Inputs */}
-            <div className='mb-6'>
-              <label className='block text-sm font-medium text-gray-700 mb-3'>
-                Verification Code
-              </label>
-              <div 
-                className='flex justify-between gap-3' 
-                onPaste={handlePaste}
-              >
-                {Array(6).fill(0).map((_, index)=>(
-                  <input 
-                    ref={e => inputRefs.current[index] = e} 
-                    onInput={(e)=> handleInput(e, index)} 
-                    onKeyDown={(e) => handleKeyDown(e, index)} 
-                    type="text" 
-                    maxLength='1' 
-                    key={index} 
-                    required 
-                    className='w-12 h-12 border-2 border-gray-300 text-gray-900 text-center text-xl font-semibold rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all bg-white'
-                  />
-                ))}
-              </div>
-              <p className='text-xs text-gray-500 mt-3 text-center'>
-                Paste your code or type it in
-              </p>
-            </div>
+            <VerificationCode disabled={loading}/>
 
-            {/* Submit Button */}
-            <button 
+                {/* Submit Button */}
+            <button
               type="submit"
               className="w-full py-3.5 bg-green-500 text-white rounded-full font-medium hover:bg-green-600 active:scale-95 shadow-lg shadow-green-200 transition-all"
             >
@@ -226,7 +176,7 @@ const ResetPassword = () => {
               <button
                 type='button'
                 className='text-sm text-green-600 hover:text-green-700 transition-colors'
-                onClick={() => toast.info('Resend functionality to be implemented')}
+                disabled={loading} onClick={onSubmitEmail}
               >
                 Didn't receive the code? Resend
               </button>
@@ -265,8 +215,8 @@ const ResetPassword = () => {
                   required
                   disabled={loading}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all bg-white disabled:bg-gray-50"
-                  placeholder="Enter your new password"
-                  type="password"
+                  minLength={12} placeholder="At least 12 characters"
+                  autoComplete="new-password" type="password"
                 />
               </div>
               <p className='text-xs text-gray-500 mt-2'>
@@ -275,12 +225,12 @@ const ResetPassword = () => {
             </div>
 
             {/* Submit Button */}
-            <button 
+            <button
               type="submit"
               disabled={loading}
               className={`w-full py-3.5 bg-green-500 text-white rounded-full font-medium transition-all ${
-                loading 
-                  ? 'opacity-50 cursor-not-allowed' 
+                loading
+                  ? 'opacity-50 cursor-not-allowed'
                   : 'hover:bg-green-600 active:scale-95 shadow-lg shadow-green-200'
               }`}
             >
@@ -292,17 +242,11 @@ const ResetPassword = () => {
         {/* Additional Help */}
         <div className='text-center mt-6'>
           <p className='text-xs text-gray-500'>
-            Need help? Contact our{' '}
-            <a href='mailto:support@kuzacareerai.com' className='text-green-600 hover:text-green-700'>
-              support team
-            </a>
+            <a href="/login">Back to login</a>
           </p>
         </div>
       </div>
 
-      {/* Background Decoration */}
-      <div className='absolute bottom-10 left-10 w-72 h-72 bg-green-200 rounded-full blur-3xl opacity-30 -z-10'></div>
-      <div className='absolute top-10 right-10 w-72 h-72 bg-green-300 rounded-full blur-3xl opacity-20 -z-10'></div>
     </div>
   );
 };

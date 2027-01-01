@@ -1,0 +1,53 @@
+:root{--display:Newsreader,Georgia,serif;--lilac:#5c43d7;--soft:radial-gradient(ellipse 55% 650px at 82% 20%,#eeeaff,transparent),linear-gradient(125deg,#fffdf9,#faf9ff 80%)}
+.access,.recovery,body:has(.desk){background:var(--soft);min-height:100svh}
+.access .wrap,body:has(.desk) .wrap{width:min(1180px,89%)}
+.access .primary,.desk .primary{border-radius:100px;background:#5c43df;padding:16px 24px;box-shadow:0 6px 22px #513bbc20;font-weight:700}
+.access .primary:hover,.desk .primary:hover{background:#4933bf}
+.account-top,.account-top>span,.entry-box,.caption,.password-row,.section-kicker{display:flex;align-items:center}
+.account-top,body:has(.desk) .mast nav{height:86px;border-bottom:1px solid #22204414;justify-content:space-between}
+.account-top>span{gap:16px;font-size:14px;color:var(--muted)}
+.account-top button{padding:10px 23px;border-radius:40px;background:#191930;color:white;font-weight:700}
+.account-body{display:grid;grid-template-columns:1fr 1.1fr;gap:5%;align-items:center;min-height:calc(100svh - 86px);padding:52px 0 72px}
+.entry-form{width:min(100%,410px);margin:auto}
+.section-kicker{color:#64579e;text-transform:uppercase;font-size:11px;letter-spacing:.18em;gap:12px;font-weight:800}
+.section-kicker:before{content:'';width:30px;height:2px;background:#e1896e}
+.entry-form h1,.welcome h1{font-size:clamp(42px,4.4vw,63px);letter-spacing:-.06em;font-weight:750;line-height:1.12;margin:22px 0 10px}
+.entry-form em,.welcome em,.desk h2 em{margin-left:.06em;font:italic 470 1.12em/1 var(--display);letter-spacing:-.05em;color:var(--lilac)}
+.entry-form p{font-size:15px;color:var(--muted);line-height:1.65;margin-bottom:32px}
+.entry-form label{display:block;color:#28263d;font-weight:700;font-size:14px}
+.entry-form>label,.password-row{margin:18px 0 0}
+.entry-box{border:1px solid #dcdce8;border-radius:13px;min-height:54px;background:#fff;color:#79798d;gap:12px;padding:0 16px;margin-top:8px;transition:border-color .2s}
+.entry-box:focus-within{border-color:#8070ef;box-shadow:0 0 0 4px #7656dd10}
+.entry-box input,.entry-box input:focus{font-size:16px;background:none;outline:none;box-shadow:none;border:none;min-width:0;flex:1;align-self:stretch;color:var(--ink);font-weight:500}
+.entry-box button{width:42px;height:44px;display:grid;place-items:center;margin-right:-10px}
+.password-row{justify-content:space-between}
+.password-row a,.account-switch button{color:var(--lilac);font-size:13px;font-weight:750}
+.entry-form .primary{width:100%;margin:26px 0 18px}
+.account-switch{text-align:center;font-size:14px;color:var(--muted)}
+.entry-form [role=alert]{color:#a32d47;background:#fff1f5;border-radius:8px;padding:9px 12px;margin:14px 0 0;font-size:14px}
+.account-art{width:100%;max-width:550px;margin:auto;min-width:0}
+.account-art .folio{transform:rotate(5deg)}
+.caption{justify-content:center;gap:10px;color:#655f79;letter-spacing:.12em;text-transform:uppercase;font-size:10px;font-weight:750;margin-top:20px}
+.caption span{height:1px;width:26px;background:#b4aec6}
+.recovery{position:relative;padding:108px 18px 42px}
+.recovery form{border-color:var(--line);border-radius:24px;box-shadow:0 12px 48px #3223700c}
+.recovery h1{font:550 36px/1.12 var(--display);letter-spacing:-.045em}
+@media(max-width:850px){
+ .account-art{display:none}
+ .account-body{display:block;min-height:auto;padding:clamp(40px,9vh,90px) 0 48px}
+ .access{background:radial-gradient(ellipse 100% 45% at 94% 4%,#ece7ff,transparent),linear-gradient(140deg,#fffdfb,#fbfaff)}
+ .entry-form h1{font-size:clamp(36px,10.8vw,54px)}
+ .account-top,body:has(.desk) .mast nav{height:70px}
+ .account-top img{width:126px}
+ .account-top>span>span{display:none}
+ .account-top button{padding:10px 18px;font-size:13px}
+}
+@media(max-width:480px){
+ .entry-form p{font-size:14px;margin-bottom:24px}
+ .recovery form{padding:24px 18px}
+ .recovery h1{font-size:30px}
+ .recovery input{font-size:16px}
+}
+.recovery .code-field{display:block;font-size:14px;font-weight:650;margin-bottom:24px}
+.recovery .code-field input{display:block;text-align:center;font-size:24px;letter-spacing:.35em;width:100%;padding:12px 0 12px .35em;margin-top:8px;font-variant-numeric:tabular-nums}
+.recovery p{overflow-wrap:anywhere}

@@ -1,4 +1,9 @@
 node_modules/
-
-client/.env
-server/.env
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+coverage/

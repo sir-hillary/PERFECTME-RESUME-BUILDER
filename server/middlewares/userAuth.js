@@ -1,37 +1,18 @@
-import jwt, { decode } from 'jsonwebtoken'
+import jwt from 'jsonwebtoken'
+import User from '../models/userModel.js'
 
-
-const userAuth = async (req, res, next) => {
-    const { token } = req.cookies;
-
-    if(!token){
-        return res.json({
-            success: false,
-            message: "Not authorized. Login again"
-        })
-    }
-
-    try {
-
-        const decodedToken = jwt.verify(token, process.env.JWT_SECRET)
-
-        if(decodedToken.id){
-            req.userId = decodedToken.id
-        }else{
-            return res.json({
-                success: false,
-                message: "Not authorized.Login Again!"
-            })
-        }
-
-        next();
-        
-    } catch (error) {
-        return res.json({
-            success: false,
-            message: error.message
-        })
-    }
+export default async function userAuth(req, res, next) {
+  const reject = () => res.status(req.path === '/is-auth' ? 200 : 401)
+    .json({success:false, message:'Please sign in again.'})
+  let session
+  try {
+    session = jwt.verify(req.cookies.token, process.env.JWT_SECRET)
+  } catch {
+    return reject()
+  }
+  const user = await User.findById(session.id).select('sessionVersion name email isAccountVerified')
+  if (!user || user.sessionVersion !== (session.version ?? 0)) return reject()
+  req.userId = session.id
+  req.account = user
+  next()
 }
-
-export default userAuth;

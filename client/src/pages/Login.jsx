@@ -1,190 +1,80 @@
-/* eslint-disable no-unused-vars */
-import React, { useState, useContext } from "react";
-import { Lock, Mail, User2Icon } from 'lucide-react';
-import { toast } from "react-toastify";
-import axios from "axios";
-import { AppContext } from "../context/AppContext";
-import { useNavigate } from "react-router-dom";
+import {useContext,useState} from 'react'
+import {Link,useNavigate,useSearchParams} from 'react-router-dom'
+import {ArrowRight,Eye,EyeOff,LockKeyhole,Mail,UserRound} from 'lucide-react'
+import {AppContext} from '../context/AppContext'
+import {collection,example} from '../components/collection'
+import ResumePreview from '../components/ResumePreview'
 
-const Login = () => {
-  const { backendUrl, setIsLoggedIn, setUserData, getUserData } = useContext(AppContext);
-
-  const navigate = useNavigate();
-  
-  const query = new URLSearchParams(window.location.search)
-  const urlState = query.get('state')
-  const [state, setState] = useState(urlState || "login")
-  const [loading, setLoading] = useState(false)
-
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: ''
-  })
-
-  const handleSubmit = async (e) => {
+export default function Login(){
+  const {backendUrl,axios,getUserData} = useContext(AppContext)
+  const [params,setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const signup = params.get('state')==='register'
+  const chosen = params.get('design')
+  const selected = Object.hasOwn(collection,chosen)
+  const design = selected ? chosen : signup ? 'classic' : 'minimal-image'
+  const [busy,setBusy] = useState(false)
+  const [visible,show] = useState(false)
+  const [error,setError] = useState('')
+  function switchMode(){
+    setError('')
+    show(false)
+    const next = new URLSearchParams(params)
+    next.set('state',signup?'login':'register')
+    setParams(next)
+  }
+  async function submit(e){
+    e.preventDefault()
+    if (busy) return
+    const fields = Object.fromEntries(new FormData(e.currentTarget))
+    if (signup && !fields.name.trim()) return setError('Enter your name to continue.')
+    setBusy(true)
+    setError('')
     try {
-      e.preventDefault();
-      setLoading(true);
-
-      if (state === "login") {
-        // Login API call
-        const { data } = await axios.post(`${backendUrl}/api/auth/login`, {
-          email: formData.email,
-          password: formData.password
-        });
-
-        if (data.success) {
-          toast.success('Login successful!');
-          setIsLoggedIn(true);
-          await getUserData();
-          navigate('/app/dashboard')
-        } else {
-          toast.error(data.message);
-        }
-      } else {
-        // Register API call
-        const {data} = await axios.post(`${backendUrl}/api/auth/register`, {
-          name: formData.name,
-          email: formData.email,
-          password: formData.password
-        });
-
-        if (data.success) {
-          toast.success('Registration successful! Please check your email for verification.');
-          setState("login");
-          setFormData({ name: '', email: '', password: '' });
-        } else {
-          toast.error(data.message);
-        }
-      }
-    } catch (error) {
-      console.error('Authentication error:', error);
-      toast.error(error.response?.data?.message || 'An error occurred during authentication');
-    } finally {
-      setLoading(false);
-    }
+      const {data} = await axios.post(backendUrl+'/api/auth/'+(signup?'register':'login'),fields)
+      if (!data.success) return setError(data.message)
+      await getUserData()
+      navigate(selected?'/app?design='+design:'/app',{replace:true})
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not connect. Please try again.')
+    } finally {setBusy(false)}
   }
-
-  const handleChange = (e) => {
-    const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
-  }
-
-  const handleForgotPassword = async () => {
-    if (!formData.email) {
-      toast.error('Please enter your email address first');
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const { data } = await axios.post(`${backendUrl}/api/auth/send-reset-otp`, {
-        email: formData.email
-      });
-
-      if (data.success) {
-        toast.success('Password reset OTP sent to your email!');
-        
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Error sending reset OTP');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50">
-      <form
-        onSubmit={handleSubmit}
-        className="sm:w-[350px] w-full text-center border border-gray-300/60 rounded-2xl px-8 bg-white"
-      >
-        <h1 className="text-gray-900 text-3xl mt-10 font-medium">
-          {state === "login" ? "Login" : "Sign up"}
-        </h1>
-        <p className="text-gray-500 text-sm mt-2">Please {state} to continue</p>
-
-        {state !== "login" && (
-          <div className="flex items-center mt-6 w-full bg-white border border-gray-300/80 h-12 rounded-full overflow-hidden pl-6 gap-2">
-            <User2Icon size={16} color="#6B7280"/>
-            <input
-              type="text"
-              name="name"
-              placeholder="Name"
-              className="border-none outline-none ring-0 flex-1"
-              value={formData.name}
-              onChange={handleChange}
-              required
-              disabled={loading}
-            />
-          </div>
-        )}
-        <div className="flex items-center w-full mt-4 bg-white border border-gray-300/80 h-12 rounded-full overflow-hidden pl-6 gap-2">
-          <Mail size={13} color="#6B7280" />
-          <input
-            type="email"
-            name="email"
-            placeholder="Email id"
-            className="border-none outline-none ring-0 flex-1"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            disabled={loading}
-          />
+  return <main className="access">
+    <header className="account-top wrap">
+      <Link to="/"><img src="/logo.svg" width="152" alt="PerfectMe home"/></Link>
+      <span><span>{signup?'Already have an account?':'New to PerfectMe?'}</span>
+        <button disabled={busy} onClick={switchMode}>{signup?'Log in':'Sign up'}</button>
+      </span>
+    </header>
+    <div className="account-body wrap">
+      <form className="entry-form" onSubmit={submit} onInput={()=>setError('')}>
+        <div className="section-kicker">{signup?'Create your account':'Your workspace'}</div>
+        <h1>{signup?'Get ':'Welcome '}<em>{signup?'started.':'back.'}</em></h1>
+        <p>{selected ? 'Your '+collection[design].name+' template is ready. '+(signup?'Sign up':'Log in')+' to make it yours.' :
+          signup?'Build your first resume and save it as you go.':'Log in to pick up where you left off.'}</p>
+        {signup && <label>Full name
+          <span className="entry-box"><UserRound size={18}/><input name="name" placeholder="Name" autoComplete="name" required disabled={busy}/></span>
+        </label>}
+        <label>Email address
+          <span className="entry-box"><Mail size={18}/><input name="email" type="email" placeholder="Email address" autoComplete="email" required disabled={busy}/></span>
+        </label>
+        <div className="password-row"><label htmlFor="password">Password</label>{!signup && <Link to="/reset-password">Forgot password?</Link>}</div>
+        <div className="entry-box"><LockKeyhole size={18}/>
+          <input id="password" type={visible?'text':'password'} name="password" minLength={signup?12:undefined} placeholder={signup?'At least 12 characters':'Password'} autoComplete={signup?'new-password':'current-password'} required disabled={busy}/>
+          <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>show(!visible)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button>
         </div>
-        <div className="flex items-center mt-4 w-full bg-white border border-gray-300/80 h-12 rounded-full overflow-hidden pl-6 gap-2">
-          <Lock size={13} color="#6B7280" />
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            className="border-none outline-none ring-0 flex-1"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            disabled={loading}
-          />
-        </div>
-       {state === 'login' && (
-         <div className="mt-4 text-left text-green-500">
-          <button 
-            type="button" 
-            className="text-sm hover:underline"
-            onClick={() => navigate("/reset-password")}
-            disabled={loading}
-          >
-            Forgot password?
-          </button>
-        </div>
-       )}
-        <button
-          type="submit"
-          disabled={loading}
-          className={`mt-2 w-full h-11 rounded-full text-white bg-green-500 transition-opacity ${
-            loading ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90'
-          }`}
-        >
-          {loading ? 'Processing...' : (state === "login" ? "Login" : "Sign up")}
-        </button>
-        <p className="text-gray-500 text-sm mt-3 mb-11">
-          {state === "login"
-            ? "Don't have an account?"
-            : "Already have an account?"}{" "}
-          <button
-            type="button"
-            onClick={() => setState(prev => prev === "login" ? "register" : "login")}
-            className="text-green-500 hover:underline bg-none border-none"
-            disabled={loading}
-          >
-            click here
-          </button>
-        </p>
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" type="submit" disabled={busy}>{busy?'Please wait…':signup?'Create account':'Log in'}<ArrowRight size={18}/></button>
+        <div className="account-switch">{signup?'Already have an account?':'New to PerfectMe?'} <button type="button" disabled={busy} onClick={switchMode}>{signup?'Log in':'Create account'}</button></div>
       </form>
+      <aside className="account-art" style={{'--hue':collection[design].color}}>
+        <div className="stage" aria-hidden="true" inert>
+          <div className="arch"/>
+          <div className="folio"><ResumePreview sample data={example(design)}/></div>
+          <svg viewBox="0 0 90 90" fill="currentColor" className="star"><path d="M45 0Q46 44 90 45Q46 46 45 90Q44 46 0 45Q44 44 45 0"/></svg>
+        </div>
+        <div className="caption">{collection[design].name} <span/> PerfectMe collection</div>
+      </aside>
     </div>
-  );
-};
-
-export default Login;
+  </main>
+}
